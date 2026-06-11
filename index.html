@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>字數計算器 Character Counter</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      background: #f5f5f0;
+      color: #1a1a18;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2.5rem 1rem;
+    }
+
+    .container {
+      background: #ffffff;
+      border-radius: 14px;
+      border: 0.5px solid rgba(0,0,0,0.12);
+      padding: 2rem 2rem 2rem;
+      width: 100%;
+      max-width: 640px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 500;
+      margin-bottom: 0.25rem;
+      color: #1a1a18;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #888780;
+      margin-bottom: 1.25rem;
+    }
+
+    .rules {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    .rules-box {
+      border-radius: 8px;
+      padding: 0.75rem 0.875rem;
+      border: 0.5px solid rgba(0,0,0,0.1);
+    }
+
+    .rules-box.counts { background: #f0f7f0; border-color: rgba(40,120,60,0.15); }
+    .rules-box.not-counts { background: #fdf4f4; border-color: rgba(160,40,40,0.12); }
+
+    .rules-heading {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 7px;
+    }
+
+    .rules-box.counts .rules-heading { color: #2a6e3a; }
+    .rules-box.not-counts .rules-heading { color: #9b3535; }
+
+    .rules-list {
+      list-style: none;
+      font-size: 12.5px;
+      line-height: 1.75;
+      color: #444441;
+    }
+
+    .rules-list li { display: flex; align-items: baseline; gap: 6px; }
+    .rules-list li::before { font-size: 10px; flex-shrink: 0; }
+    .rules-box.counts .rules-list li::before { content: "✓"; color: #2a6e3a; }
+    .rules-box.not-counts .rules-list li::before { content: "✕"; color: #9b3535; }
+
+    .rules-list .eg {
+      color: #888780;
+      font-size: 11.5px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .rules-box.counts { background: #1a2e1e; border-color: rgba(80,180,100,0.2); }
+      .rules-box.not-counts { background: #2e1a1a; border-color: rgba(200,80,80,0.2); }
+      .rules-box.counts .rules-heading { color: #7ec899; }
+      .rules-box.not-counts .rules-heading { color: #e08080; }
+      .rules-list { color: #b4b2a9; }
+      .rules-box.counts .rules-list li::before { color: #7ec899; }
+      .rules-box.not-counts .rules-list li::before { color: #e08080; }
+    }
+
+    label {
+      font-size: 13px;
+      color: #888780;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 160px;
+      resize: vertical;
+      font-size: 15px;
+      font-family: inherit;
+      line-height: 1.6;
+      padding: 10px 12px;
+      border: 0.5px solid rgba(0,0,0,0.2);
+      border-radius: 8px;
+      background: #ffffff;
+      color: #1a1a18;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus {
+      border-color: rgba(0,0,0,0.4);
+      box-shadow: 0 0 0 3px rgba(0,0,0,0.06);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin: 1rem 0 1.5rem;
+    }
+
+    button {
+      padding: 8px 22px;
+      font-size: 14px;
+      font-family: inherit;
+      cursor: pointer;
+      border: 0.5px solid rgba(0,0,0,0.2);
+      border-radius: 8px;
+      background: transparent;
+      color: #1a1a18;
+      transition: background 0.1s, transform 0.1s;
+    }
+
+    button:hover { background: #f1efe8; }
+    button:active { transform: scale(0.98); }
+
+    button.primary {
+      background: #1a1a18;
+      color: #ffffff;
+      border-color: #1a1a18;
+    }
+
+    button.primary:hover { background: #333330; }
+
+    .results { display: none; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 10px;
+      margin-bottom: 1rem;
+    }
+
+    .card {
+      background: #f5f5f0;
+      border-radius: 8px;
+      padding: 0.85rem 0.75rem;
+      text-align: center;
+    }
+
+    .card-label {
+      font-size: 12px;
+      color: #888780;
+      margin-bottom: 4px;
+    }
+
+    .card-value {
+      font-size: 26px;
+      font-weight: 500;
+      color: #1a1a18;
+    }
+
+    .card.total .card-value {
+      font-size: 32px;
+    }
+
+    .breakdown {
+      font-size: 13px;
+      color: #888780;
+      border-top: 0.5px solid rgba(0,0,0,0.1);
+      padding-top: 12px;
+      line-height: 1.9;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      body { background: #1a1a18; color: #e8e8e2; }
+      .container { background: #242422; border-color: rgba(255,255,255,0.1); }
+      h1 { color: #e8e8e2; }
+      textarea { background: #2c2c2a; color: #e8e8e2; border-color: rgba(255,255,255,0.15); }
+      textarea:focus { border-color: rgba(255,255,255,0.35); box-shadow: 0 0 0 3px rgba(255,255,255,0.05); }
+      button { color: #e8e8e2; border-color: rgba(255,255,255,0.15); }
+      button:hover { background: #333330; }
+      button.primary { background: #e8e8e2; color: #1a1a18; border-color: #e8e8e2; }
+      button.primary:hover { background: #cfcfc9; }
+      .card { background: #2c2c2a; }
+      .card-value { color: #e8e8e2; }
+      .breakdown { border-color: rgba(255,255,255,0.1); }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>字數計算器</h1>
+  <p class="subtitle">Character counter for Chinese &amp; English mixed text</p>
+
+  <div class="rules">
+    <div class="rules-box counts">
+      <div class="rules-heading">Counts as 1 character</div>
+      <ul class="rules-list">
+        <li>Each Chinese character <span class="eg">你、我、係</span></li>
+        <li>Each English word <span class="eg">hello, I'm, ok</span></li>
+        <li>A lone letter <span class="eg">A, b</span></li>
+        <li>A number sequence <span class="eg">2025, 3.14</span></li>
+        <li>Full-width punctuation <span class="eg">。！？，、…</span></li>
+      </ul>
+    </div>
+    <div class="rules-box not-counts">
+      <div class="rules-heading">Does not count</div>
+      <ul class="rules-list">
+        <li>Spaces</li>
+        <li>Line &amp; paragraph breaks</li>
+        <li>Half-width punctuation <span class="eg">. , ! ? ' -</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <label for="inputText">貼上文字 / Paste your text</label>
+  <textarea id="inputText" placeholder="呢度幾多字？"></textarea>
+
+  <div class="btn-row">
+    <button class="primary" onclick="runCount()">Count 計算</button>
+    <button onclick="clearAll()">Clear 清除</button>
+  </div>
+
+  <div id="results" class="results">
+    <div class="cards">
+      <div class="card total">
+        <div class="card-label">Total 合計</div>
+        <div id="statTotal" class="card-value">0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Chinese 中文</div>
+        <div id="statChinese" class="card-value">0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">English 英文</div>
+        <div id="statEnglish" class="card-value">0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Numbers 數字</div>
+        <div id="statNumbers" class="card-value">0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Full-width 全形</div>
+        <div id="statPunct" class="card-value">0</div>
+      </div>
+    </div>
+    <div id="breakdown" class="breakdown"></div>
+  </div>
+</div>
+
+<script>
+function isChinese(ch) {
+  const cp = ch.codePointAt(0);
+  return (
+    (cp >= 0x4E00 && cp <= 0x9FFF) ||
+    (cp >= 0x3400 && cp <= 0x4DBF) ||
+    (cp >= 0x20000 && cp <= 0x2A6DF) ||
+    (cp >= 0x2A700 && cp <= 0x2CEAF) ||
+    (cp >= 0xF900 && cp <= 0xFAFF) ||
+    (cp >= 0x2F800 && cp <= 0x2FA1F)
+  );
+}
+
+function isFullWidthPunct(ch) {
+  const cp = ch.codePointAt(0);
+  return (
+    (cp >= 0xFF01 && cp <= 0xFF0F) ||
+    (cp >= 0xFF1A && cp <= 0xFF20) ||
+    (cp >= 0xFF3B && cp <= 0xFF40) ||
+    (cp >= 0xFF5B && cp <= 0xFF65) ||
+    (cp >= 0x3000 && cp <= 0x303F) ||
+    (cp >= 0xFE30 && cp <= 0xFE4F) ||
+    (cp >= 0xFE50 && cp <= 0xFE6F) ||
+    cp === 0x2018 || cp === 0x2019 ||
+    cp === 0x201C || cp === 0x201D ||
+    cp === 0x2014 || cp === 0x2013 ||
+    cp === 0x300C || cp === 0x300D ||
+    cp === 0x300E || cp === 0x300F ||
+    cp === 0x3001 || cp === 0x3002 ||
+    cp === 0x300A || cp === 0x300B ||
+    cp === 0xFF08 || cp === 0xFF09 ||
+    cp === 0xFF01 || cp === 0xFF1F ||
+    cp === 0xFF0C || cp === 0xFF1A ||
+    cp === 0xFF1B ||
+    cp === 0x30FB
+  );
+}
+
+function isHalfWidthPunct(ch) {
+  return /[!"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~]/.test(ch);
+}
+
+function runCount() {
+  const text = document.getElementById('inputText').value;
+  if (!text.trim()) {
+    document.getElementById('results').style.display = 'none';
+    return;
+  }
+
+  let chineseCount = 0, englishCount = 0, numberCount = 0, punctCount = 0;
+  const chars = [...text];
+  let i = 0;
+
+  while (i < chars.length) {
+    const ch = chars[i];
+
+    if (/[\s\n\r\u3000]/.test(ch)) { i++; continue; }
+    if (isHalfWidthPunct(ch)) { i++; continue; }
+
+    if (isChinese(ch)) { chineseCount++; i++; continue; }
+
+    if (ch === '\u22EF' || ch === '—') {
+      while (i < chars.length && chars[i] === ch) i++;
+      punctCount++;
+      continue;
+    }
+
+    if (isFullWidthPunct(ch)) { punctCount++; i++; continue; }
+
+    if (/[0-9]/.test(ch)) {
+      while (i < chars.length && /[0-9,.]/.test(chars[i])) i++;
+      numberCount++;
+      continue;
+    }
+
+    if (/[a-zA-Z\u00C0-\u024F\u0370-\u03FF]/.test(ch)) {
+      let word = '';
+      while (i < chars.length && /[a-zA-Z'\u2019\u00C0-\u024F\u0370-\u03FF\-]/.test(chars[i])) {
+        word += chars[i]; i++;
+      }
+      if (word.replace(/['\u2019\-]/g, '').length > 0) englishCount++;
+      continue;
+    }
+
+    i++;
+  }
+
+  const total = chineseCount + englishCount + numberCount + punctCount;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statChinese').textContent = chineseCount;
+  document.getElementById('statEnglish').textContent = englishCount;
+  document.getElementById('statNumbers').textContent = numberCount;
+  document.getElementById('statPunct').textContent = punctCount;
+
+  const parts = [];
+  if (chineseCount) parts.push(chineseCount + ' Chinese char' + (chineseCount !== 1 ? 's' : ''));
+  if (englishCount) parts.push(englishCount + ' English word' + (englishCount !== 1 ? 's' : ''));
+  if (numberCount) parts.push(numberCount + ' number' + (numberCount !== 1 ? 's' : ''));
+  if (punctCount) parts.push(punctCount + ' full-width punct' + (punctCount !== 1 ? 's' : ''));
+
+  document.getElementById('breakdown').textContent = parts.join(' · ');
+  document.getElementById('results').style.display = 'block';
+}
+
+function clearAll() {
+  document.getElementById('inputText').value = '';
+  document.getElementById('results').style.display = 'none';
+}
+
+document.getElementById('inputText').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) runCount();
+});
+</script>
+</body>
+</html>
